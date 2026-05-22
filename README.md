@@ -163,3 +163,11 @@ Project-level license: MIT under `Hapa.ai / Calder Wong`. See `LICENSE`.
 Bananas attribution option: contributors may opt into Bananas work-contribution tracking for attribution. Bananas participation is optional and additive; it does not change the MIT license grant and should not be used to record private secrets, raw credentials, or sensitive personal data.
 
 Third-party dependencies retain their own licenses and notices. Do not remove dependency license notices when vendoring or redistributing third-party code.
+
+<!-- HAPA-README-SCREENSHOT-2026-05-22 -->
+
+## Screenshot
+
+![hapa-keys-node UI screenshot](docs/assets/screenshots/readme-hapa-keys-node.png)
+
+Hapa Keys Node key-management console.
