@@ -1,7 +1,7 @@
 # Campfire — Hapa Keys Node
 
 Date: 2026-05-21
-Repository: `/Users/calderwong/Desktop/hapa-keys-node`
+Repository: `${HAPA_NODE_ROOT}`
 Display name: Hapa Keys Node
 
 ## Campfire claim
@@ -72,7 +72,7 @@ python3 -m compileall hapa_keys_node tests
 - Added `CAMPFIRE.md` as repo-local orientation for future Hapa agents.
 - Added project-level MIT `LICENSE` under `Hapa.ai / Calder Wong`.
 - Documented optional Bananas contribution-attribution tracking.
-- Added global wiki note: `/Users/calderwong/Desktop/Hapa_Worldbuilding_Wiki/Development/Nodes/Hapa Keys Node.md`.
+- Added global wiki note: `${HAPA_SYSTEM_ROOT}/canon/wiki/hapa-worldbuilding-wiki/SOURCE/Development/Nodes/Hapa Keys Node.md`.
 
 ## Open risks / next sharpening tests
 
