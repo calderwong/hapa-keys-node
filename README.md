@@ -11,6 +11,9 @@ Verified from this repository:
 - Default bind: `127.0.0.1:8733`
 - Default storage: SQLite at `data/hapa_keys_node.sqlite3` unless overridden
 - Default auth token source: `HAPA_KEYS_NODE_TOKEN`, `HAPA_KEYS_NODE_TOKEN_FILE`, or generated `.node_token`
+- Non-exportable Ed25519 custody: opaque `hapa-key:` handles under the authenticated `/v2/key-handles/*` API
+- Default handle backend on macOS: Keychain; permission-bounded AES-GCM file custody is the explicit local fallback
+- Non-exportable per-run AES-256-GCM evidence custody: opaque `hapa-data-key:` handles with canonical AAD, access receipts, expiry, and terminal destruction
 
 Inferred ecosystem role: this node acts as a local secret/key registry for adjacent Hapa tools that need service credentials for providers such as Gemini, OpenAI, AIMLAPI, Firebase, or Revid. It should be treated as local infrastructure, not a public internet service, unless the operator explicitly changes bind/auth settings.
 
@@ -74,6 +77,30 @@ Bearer-authenticated endpoints:
 - `PUT /v1/keys/{service}` with JSON `{ "value": "..." }` — store/update a key
 - `DELETE /v1/keys/{service}` — delete a stored key
 
+Authenticated non-exportable key-handle endpoints:
+
+- `POST /v2/key-handles/create` — create an Ed25519 identity handle for one identity and purpose
+- `POST /v2/key-handles/public` — return public metadata for an opaque handle
+- `GET /v2/key-handles/{handle}` — equivalent public-metadata lookup
+- `POST /v2/key-handles/sign` — sign bounded canonical JSON with identity, purpose, actor, request, and expiry metadata bound into the signature envelope
+- `POST /v2/key-handles/verify` — verify the same envelope and report cryptographic validity separately from current trust
+- `POST /v2/key-handles/rotate` — replace an active handle, retain the public verification lineage, and destroy the old signing material
+- `POST /v2/key-handles/revoke` — revoke a handle and destroy its signing material
+
+Authenticated non-exportable evidence data-key endpoints:
+
+- `POST /v2/data-key-handles/create` — create one run/principal/policy-bound AES-256-GCM handle
+- `POST /v2/data-key-handles/public` — return public custody metadata
+- `POST /v2/data-key-handles/encrypt` — encrypt up to 8 MiB with canonical run-bound AAD
+- `POST /v2/data-key-handles/decrypt` — decrypt while active and record bounded access metadata
+- `POST /v2/data-key-handles/destroy` — terminally remove material and preserve a tombstone
+
+See [`docs/DATA_KEY_HANDLE_CONTRACT.md`](docs/DATA_KEY_HANDLE_CONTRACT.md). Raw
+data-key bytes are never accepted or returned. The reserved `hapa-data-key:`
+namespace is blocked from every legacy value route.
+
+Key handles are never accepted by `GET /v1/keys/{service}/value`, `PUT /v1/keys/{service}`, or the other legacy value routes. Those routes return `403` for the reserved `hapa-key:` namespace. See [`docs/KEY_HANDLE_CONTRACT.md`](docs/KEY_HANDLE_CONTRACT.md) for the Hapa Crypto and Hapa Red Team adapter contract.
+
 Authentication uses `Authorization: Bearer <token>`. Query-string token auth is disabled by default and only enabled when `HAPA_KEYS_NODE_ALLOW_QUERY_TOKEN` or `HAPA_KEYS_ALLOW_QUERY_TOKEN` is truthy.
 
 ## Configuration
@@ -90,6 +117,8 @@ Environment variables read by the service include:
 | `HAPA_KEYS_NODE_ALLOW_QUERY_TOKEN` / `HAPA_KEYS_ALLOW_QUERY_TOKEN` | allow `?token=` auth | false |
 | `HAPA_KEYS_NODE_STORAGE_DIR` | storage directory | `data/` under current working directory |
 | `HAPA_KEYS_NODE_DB_PATH` | SQLite DB path | `<storage_dir>/hapa_keys_node.sqlite3` |
+| `HAPA_KEYS_NODE_KEY_HANDLE_BACKEND` | `macos-keychain` or explicit `aes-gcm-file` fallback | Keychain on macOS |
+| `HAPA_KEYS_NODE_KEY_HANDLE_MASTER_KEY_FILE` | mode-`0600` AES-GCM fallback master-key path | `<storage_dir>/key_handle_master.key` |
 
 Known service environment fallbacks are defined in `hapa_keys_node/app.py`:
 
@@ -111,6 +140,9 @@ Inputs:
 Outputs/state:
 
 - SQLite key store at `data/hapa_keys_node.sqlite3` by default
+- Key-handle metadata and replay receipts in the same local SQLite store; no private signing material appears in metadata or receipts
+- Evidence data-key metadata, encryption/decryption receipts, and destruction tombstones in SQLite; no raw data key or evidence plaintext appears there
+- Non-exportable handle material in macOS Keychain by default; the explicit fallback stores only AES-GCM ciphertext in SQLite and a separate mode-`0600` local master-key file
 - Generated token file at `.node_token` when no token already exists
 - Runtime marker at `~/.hapa_keys_node_runtime.json` when started with `--daemon`
 - Optional self-test JSON when `self-test --output <path>` is used
@@ -120,6 +152,9 @@ Security notes:
 - `.node_token`, SQLite databases, `.env`, and logs are ignored by git in this repo.
 - The service forces loopback binding unless non-loopback is explicitly allowed by environment.
 - Authenticated `get-value` returns raw secret values; keep the bearer token local/private.
+- The reserved `hapa-key:` namespace is non-exportable even to an authenticated legacy value caller.
+- Handle signing accepts at most 64 KiB of exact `hapa-canonical-json/v1`; purpose, actor, request ID, identity, key version, issue time, and optional expiry are cryptographically bound.
+- A replay with the same request ID is idempotent only when every bound field matches; conflicts fail closed.
 
 ## Development and verification
 

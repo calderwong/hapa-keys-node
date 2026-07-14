@@ -20,6 +20,9 @@
 - Never commit `.node_token`, `.env`, SQLite key stores, runtime JSON markers, logs, provider keys, credential JSON, or raw key values in fixtures.
 - Do not print raw stored key values in health, capability, list, docs, screenshots, or smoke output.
 - Preserve metadata/value separation: unauthenticated and list endpoints should reveal presence/status, not secret values.
+- Treat `hapa-key:` as a permanently non-exportable namespace. Private handle material may exist only in the selected custody backend and transient signing memory; never add a raw-value, backup-response, debug, or migration export path.
+- Treat `hapa-data-key:` as a permanently non-exportable evidence-key namespace. Preserve exact run/principal/classification/AAD binding, bounded payloads, access receipts, expiry, two-phase terminal destruction, and the rule that `material_destroyed=true` is set only after the custody backend confirms deletion.
+- Preserve canonical-payload bounds, purpose separation, request-ID replay conflict checks, rotation lineage, and revoked-key trust semantics on every `/v2/key-handles/*` change.
 
 ## Hapa Connectivity
 
@@ -27,6 +30,15 @@
 - Produces stored key metadata, authenticated key retrieval, health, capabilities, and key-management UI state.
 - Related nodes: `hapa-crypto-node`, `hapa-mlx-station`, `hapa-luminastem-station`, `hapa-telemetry-node`, and Overwatch operations.
 - The repo should publish source, docs, tests, and tiny placeholders only. Durable key stores belong in local private storage, not `hapa-vault` transfer batches.
+
+## Completion Commit Protocol
+
+- A source or documentation task is not complete until its intended changes are verified and recorded in a focused commit.
+- Before committing, inspect the worktree and staged diff, then stage only the files intended for the task.
+- Never commit credentials, runtime databases, logs, generated media, build outputs, private payloads, or workstation-specific absolute paths.
+- Use a focused commit message, preserve the repository's configured identity, and never rewrite global Git identity settings.
+- A commit does not authorize a push, merge, deployment, or other external action; those require the task's explicit authority.
+- If required verification fails, the task is not complete: keep the failure visible and report the blocker.
 
 ## Verification
 

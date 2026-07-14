@@ -1,7 +1,10 @@
+import stat
+
 import pytest
 from fastapi.testclient import TestClient
 
 from hapa_keys_node.app import ENV_FALLBACKS, KNOWN_SERVICES, create_app
+from hapa_keys_node.config import load_settings
 
 
 @pytest.fixture()
@@ -111,3 +114,33 @@ def test_env_fallback_source(monkeypatch, tmp_path):
         data = r.json()
         assert data["configured"] is True
         assert data["source"] == "env:GEMINI_API_KEY"
+
+
+def test_generated_token_is_created_exclusively_with_owner_only_mode(monkeypatch, tmp_path):
+    token_file = tmp_path / "node.token"
+    monkeypatch.delenv("HAPA_KEYS_NODE_TOKEN", raising=False)
+    monkeypatch.setenv("HAPA_KEYS_NODE_TOKEN_FILE", str(token_file))
+
+    first = load_settings()
+    second = load_settings()
+
+    assert first.token_is_generated is True
+    assert second.token_is_generated is False
+    assert second.token == first.token
+    assert token_file.read_text(encoding="utf-8") == first.token
+    assert stat.S_IMODE(token_file.stat().st_mode) == 0o600
+
+
+def test_generated_token_refuses_symlink_target(monkeypatch, tmp_path):
+    target = tmp_path / "do-not-overwrite"
+    target.write_text("sentinel", encoding="utf-8")
+    token_file = tmp_path / "node.token"
+    token_file.symlink_to(target)
+    monkeypatch.delenv("HAPA_KEYS_NODE_TOKEN", raising=False)
+    monkeypatch.setenv("HAPA_KEYS_NODE_TOKEN_FILE", str(token_file))
+
+    settings = load_settings()
+
+    assert settings.token_is_generated is True
+    assert settings.token != "sentinel"
+    assert target.read_text(encoding="utf-8") == "sentinel"

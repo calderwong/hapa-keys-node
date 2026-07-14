@@ -1,0 +1,26 @@
+{
+  "date": "2026-07-12",
+  "owner": "hapa-keys-node",
+  "result": "pass",
+  "schema": "hapa.keys.data-key-custody-proof.v1",
+  "tests": {
+    "command": ".venv/bin/python -m pytest -q",
+    "passed": 28,
+    "failed": 0
+  },
+  "limitations": [
+    "data-key deletion was exercised with the encrypted-file test backend, so production forensic-erasure acceptance still requires a live macOS Keychain or stronger custody proof"
+  ],
+  "verified_controls": [
+    "bounded-request-body-before-json-decoding",
+    "confirmed-backend-absence-before-material-destroyed",
+    "crash-releasing-cross-process-lifecycle-lock",
+    "create-pending-crash-recovery",
+    "destroy-pending-crash-recovery",
+    "exact-replay-and-conflict-rejection",
+    "exclusive-owner-only-generated-token-file",
+    "non-reflective-validation-errors",
+    "strict-request-fields",
+    "terminal-destroy-serialized-with-custody-use"
+  ]
+}
