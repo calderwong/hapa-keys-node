@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 from typing import Optional
 
 from fastapi import HTTPException, Request
@@ -17,7 +18,7 @@ def verify_request_token(request: Request, expected_token: str, *, allow_query_t
     if token is None and allow_query_token:
         token = request.query_params.get("token")
 
-    if not token or token != expected_token:
+    if not token or not hmac.compare_digest(token, expected_token):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 

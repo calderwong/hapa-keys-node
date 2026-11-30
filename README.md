@@ -1,5 +1,15 @@
 # Hapa Keys Node
 
+<!-- HAPA_ECOSYSTEM_CONTEXT_START -->
+## Hapa ecosystem context
+
+Unless this repository explicitly declares a narrower, evidence-backed maturity for a particular capability, treat its Hapa-facing work as **First Pass / Prototype Stage**. Interfaces and workflows may change. There is no general promise of stability, compatibility, uptime, production support, or fitness for a particular use. A label such as **Core** describes current ecosystem importance, not production readiness; a declared release, verified state, MVP, scaffold, or archive status applies only to the named surface and supporting evidence.
+
+Use Hapa as an artist kit. Apps and nodes are work surfaces or specialized paints; Cards and Decks are reusable swatches, recipes, constraints, and remembered techniques; agents are paintbrushes that apply and combine them; Hapa protocols keep the canvas attributable, bounded, and reversible. Start from the closest existing app, Card, agent pattern, or protocol as a **jump-off point**, adapt that pre-existing wisdom to the new problem, verify the result, and preserve source ownership, custody, licenses, attribution, and lineage.
+
+Calder welcomes **for-profit and nonprofit teams and organizations** to suggest a clearly attributed ecosystem presence, service integration, public-interest pilot, connector, Card/Deck, agent route, or future decentralized-commerce experiment. This is an open invitation to explore, not a promise of partnership, acceptance, compatibility, decentralization, funding, commerce capability, or commercial outcome. Canonical guidance: `$HAPA_FRONT_DOOR_ROOT/docs/ECOSYSTEM_STAGE_AND_PARTICIPATION.md` ([public copy](https://github.com/calderwong/hapa/blob/main/docs/ECOSYSTEM_STAGE_AND_PARTICIPATION.md)).
+<!-- HAPA_ECOSYSTEM_CONTEXT_END -->
+
 Hapa Keys Node is a local, loopback-by-default key-management service for the Hapa node ecosystem. It provides a small FastAPI HTTP API, CLI helpers, and a browser UI for checking which external-service keys are configured without exposing those key values on public endpoints.
 
 Verified from this repository:
@@ -11,6 +21,9 @@ Verified from this repository:
 - Default bind: `127.0.0.1:8733`
 - Default storage: SQLite at `data/hapa_keys_node.sqlite3` unless overridden
 - Default auth token source: `HAPA_KEYS_NODE_TOKEN`, `HAPA_KEYS_NODE_TOKEN_FILE`, or generated `.node_token`
+- Non-exportable Ed25519 custody: opaque `hapa-key:` handles under the authenticated `/v2/key-handles/*` API
+- Default handle backend on macOS: Keychain; permission-bounded AES-GCM file custody is the explicit local fallback
+- Non-exportable per-run AES-256-GCM evidence custody: opaque `hapa-data-key:` handles with canonical AAD, access receipts, expiry, and terminal destruction
 
 Inferred ecosystem role: this node acts as a local secret/key registry for adjacent Hapa tools that need service credentials for providers such as Gemini, OpenAI, AIMLAPI, Firebase, or Revid. It should be treated as local infrastructure, not a public internet service, unless the operator explicitly changes bind/auth settings.
 
@@ -74,6 +87,30 @@ Bearer-authenticated endpoints:
 - `PUT /v1/keys/{service}` with JSON `{ "value": "..." }` — store/update a key
 - `DELETE /v1/keys/{service}` — delete a stored key
 
+Authenticated non-exportable key-handle endpoints:
+
+- `POST /v2/key-handles/create` — create an Ed25519 identity handle for one identity and purpose
+- `POST /v2/key-handles/public` — return public metadata for an opaque handle
+- `GET /v2/key-handles/{handle}` — equivalent public-metadata lookup
+- `POST /v2/key-handles/sign` — sign bounded canonical JSON with identity, purpose, actor, request, and expiry metadata bound into the signature envelope
+- `POST /v2/key-handles/verify` — verify the same envelope and report cryptographic validity separately from current trust
+- `POST /v2/key-handles/rotate` — replace an active handle, retain the public verification lineage, and destroy the old signing material
+- `POST /v2/key-handles/revoke` — revoke a handle and destroy its signing material
+
+Authenticated non-exportable evidence data-key endpoints:
+
+- `POST /v2/data-key-handles/create` — create one run/principal/policy-bound AES-256-GCM handle
+- `POST /v2/data-key-handles/public` — return public custody metadata
+- `POST /v2/data-key-handles/encrypt` — encrypt up to 8 MiB with canonical run-bound AAD
+- `POST /v2/data-key-handles/decrypt` — decrypt while active and record bounded access metadata
+- `POST /v2/data-key-handles/destroy` — terminally remove material and preserve a tombstone
+
+See [`docs/DATA_KEY_HANDLE_CONTRACT.md`](docs/DATA_KEY_HANDLE_CONTRACT.md). Raw
+data-key bytes are never accepted or returned. The reserved `hapa-data-key:`
+namespace is blocked from every legacy value route.
+
+Key handles are never accepted by `GET /v1/keys/{service}/value`, `PUT /v1/keys/{service}`, or the other legacy value routes. Those routes return `403` for the reserved `hapa-key:` namespace. See [`docs/KEY_HANDLE_CONTRACT.md`](docs/KEY_HANDLE_CONTRACT.md) for the Hapa Crypto and Hapa Red Team adapter contract.
+
 Authentication uses `Authorization: Bearer <token>`. Query-string token auth is disabled by default and only enabled when `HAPA_KEYS_NODE_ALLOW_QUERY_TOKEN` or `HAPA_KEYS_ALLOW_QUERY_TOKEN` is truthy.
 
 ## Configuration
@@ -90,6 +127,8 @@ Environment variables read by the service include:
 | `HAPA_KEYS_NODE_ALLOW_QUERY_TOKEN` / `HAPA_KEYS_ALLOW_QUERY_TOKEN` | allow `?token=` auth | false |
 | `HAPA_KEYS_NODE_STORAGE_DIR` | storage directory | `data/` under current working directory |
 | `HAPA_KEYS_NODE_DB_PATH` | SQLite DB path | `<storage_dir>/hapa_keys_node.sqlite3` |
+| `HAPA_KEYS_NODE_KEY_HANDLE_BACKEND` | `macos-keychain` or explicit `aes-gcm-file` fallback | Keychain on macOS |
+| `HAPA_KEYS_NODE_KEY_HANDLE_MASTER_KEY_FILE` | mode-`0600` AES-GCM fallback master-key path | `<storage_dir>/key_handle_master.key` |
 
 Known service environment fallbacks are defined in `hapa_keys_node/app.py`:
 
@@ -111,6 +150,9 @@ Inputs:
 Outputs/state:
 
 - SQLite key store at `data/hapa_keys_node.sqlite3` by default
+- Key-handle metadata and replay receipts in the same local SQLite store; no private signing material appears in metadata or receipts
+- Evidence data-key metadata, encryption/decryption receipts, and destruction tombstones in SQLite; no raw data key or evidence plaintext appears there
+- Non-exportable handle material in macOS Keychain by default; the explicit fallback stores only AES-GCM ciphertext in SQLite and a separate mode-`0600` local master-key file
 - Generated token file at `.node_token` when no token already exists
 - Runtime marker at `~/.hapa_keys_node_runtime.json` when started with `--daemon`
 - Optional self-test JSON when `self-test --output <path>` is used
@@ -120,6 +162,9 @@ Security notes:
 - `.node_token`, SQLite databases, `.env`, and logs are ignored by git in this repo.
 - The service forces loopback binding unless non-loopback is explicitly allowed by environment.
 - Authenticated `get-value` returns raw secret values; keep the bearer token local/private.
+- The reserved `hapa-key:` namespace is non-exportable even to an authenticated legacy value caller.
+- Handle signing accepts at most 64 KiB of exact `hapa-canonical-json/v1`; purpose, actor, request ID, identity, key version, issue time, and optional expiry are cryptographically bound.
+- A replay with the same request ID is idempotent only when every bound field matches; conflicts fail closed.
 
 ## Development and verification
 
@@ -175,21 +220,13 @@ Hapa Keys Node key-management console.
 
 <!-- HAPA-README-QUALITY-PASS-2026-05-22 -->
 
-## Hapa ecosystem context
+## Hapa ecosystem diagram
 
 <p>
   <img src="docs/assets/hapa-ecosystem-context/overview.jpg" alt="Hapa ecosystem context visual showing modular nodes, human and AI-agent interfaces, Hapa Cards, avatar-agents, Second Brain, and wiki enrichment loop" width="100%">
 </p>
 
-### Shared ecosystem pattern
-
-Hapa is built as a constellation of modular nodes. Each node owns a focused capability, but participates in a shared protocol for provenance, handoff, cards, memory, and operations.
-
-Every node is designed for both human operators and AI agents. The target contract is three surfaces: a UI for direct human review/control, an API for node-to-node and agent calls, and a CLI for scripted runs, audits, and handoffs. Individual repos may be at different maturity levels, but the public contract is that humans and agents can inspect, operate, and verify the node.
-
-Hapa nodes power AI agents and avatar-agents that build new nodes and enhance existing ones. As work moves through the ecosystem, it is mined for utility, wisdom, and repeatable logic, then distilled into Hapa Cards: portable packets of skills, context, memories, and operational patterns.
-
-Humans and AIs use Hapa Cards to discuss, ideate, prototype, and deploy increasingly complex workflows through a playable, card-collecting mechanic. Collaboration history, skills, work artifacts, and canonical decisions are stored in [hapa-second-brain](https://github.com/calderwong/hapa-second-brain), enriched into [Hapa Worldbuilding Wiki](https://github.com/calderwong/hapa-worldbuilding-wiki) entries, and converted back into cards. Avatar-agents can also be combined or specialized into purpose-built identities with their own storage, lore, canon, card decks, skills, and protocols.
+See the [interface guide](docs/INTERFACES.md).
 
 ### Purpose
 
