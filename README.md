@@ -1,5 +1,7 @@
 # Hapa Keys Node
 
+[Interface coverage and verification](docs/FEATURE_PARITY.md)
+
 <!-- HAPA_ECOSYSTEM_CONTEXT_START -->
 ## Hapa ecosystem context
 
@@ -220,7 +222,13 @@ Hapa Keys Node key-management console.
 
 <!-- HAPA-README-QUALITY-PASS-2026-05-22 -->
 
-## Hapa ecosystem context
+## Hapa ecosystem diagram
+
+<p>
+  <img src="docs/assets/hapa-ecosystem-context/overview.jpg" alt="Hapa ecosystem context visual showing modular nodes, human and AI-agent interfaces, Hapa Cards, avatar-agents, Second Brain, and wiki enrichment loop" width="100%">
+</p>
+
+See the [interface guide](docs/INTERFACES.md).
 
 ### Purpose
 
@@ -265,3 +273,13 @@ Loopback-first key vault for local Hapa services so node tokens and provider key
 - Prefer loopback/local operation first; expose network services only with explicit auth and operator intent.
 - When this node produces artifacts for another node, record enough provenance for the receiving node or wiki page to recover the source path, command, prompt, or API request.
 - Keep `README.md`, `LICENSE`, `NOTICE.md` where applicable, and repo-local screenshots current as the node evolves.
+
+<!-- HAPA_NODE_ATLAS_DEMO:START -->
+## See It In Action
+
+<a href="https://calderwong.github.io/hapa-node-atlas/">
+  <img src="https://calderwong.github.io/hapa-node-atlas/assets/atalas-hero-loop-poster.jpg" alt="Hapa Node Atlas live demo" width="360">
+</a>
+
+[Open the Hapa Node Atlas demo](https://calderwong.github.io/hapa-node-atlas/)
+<!-- HAPA_NODE_ATLAS_DEMO:END -->
