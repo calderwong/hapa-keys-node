@@ -26,7 +26,7 @@ This node handles trust, keys, crypto, or authorization boundaries; local secret
 
 ## Writes To
 
-- Source-safe docs, schemas, manifests, or small fixtures that can pass publication preflight.
+- Source-safe docs, schemas, manifests, or small fixtures without keys or runtime data.
 - Verification artifacts or public key metadata, not private keys or tokens.
 
 ## Related Hapa Nodes
@@ -49,30 +49,20 @@ This node handles trust, keys, crypto, or authorization boundaries; local secret
 - `hapa-quest-keeper`: consolidated board overview and app coverage audit.
 - `$HAPA_VAULT_ROOT`: private companion root for heavy assets, runtime DBs, generated media, and relation exports.
 
-## Publication Boundary
+## What goes to GitHub
 
-- Publication strategy: `prepublish_secret_filename_review_required`
-- Publication wave: `wave_2_small_dirty_no_remote`
-- Current assembly gate: `local_pointer_after_review`
-
-Source code, docs, schemas, and tiny fixtures are Git candidates after preflight. Runtime DBs, WAL/SHM files, local tokens, generated media, model weights, logs, app bundles, and vault exports stay out of public Git and should be represented by pointer manifests or rebuild instructions.
-
-## Open Gates
-
-- Review 4 dirty working-tree entries before pinning.
-- Choose GitHub owner, repo name, and private/public visibility before remote creation.
+Code and documentation always sync, at once and without a question, to a public home as well as to a private one. Runtime
+databases, WAL/SHM files, tokens, generated media, model weights, logs, app bundles and vault exports are data: they stay out of
+Git unless `.hapa/sync.json` says otherwise, and are represented by pointers or rebuild instructions. The rule: [Code, documentation and data](https://github.com/calderwong/hapa/blob/main/docs/CODE_DOCS_AND_DATA.md).
 
 ## Safe Next Commands
 
 - `git status --short`
-- `Commit only intentional docs/source changes after reviewing the dirty worktree.`
-- `Choose GitHub owner, repo name, and private/public visibility before remote creation.`
-- `Run gitleaks/history scan before public release.`
-- `Do not move repos, create remotes, push, purge, copy heavy assets, or rewrite history without the matching approval gate.`
+- `git push` after every commit
 
 ## Verification
 
-Run the fastest local checks that exist for this repo before publication or assembly:
+Run the fastest local checks that exist for this repo before a commit:
 
 ```bash
 git status --short
